@@ -1,8 +1,8 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { Mail, MapPin, Send } from 'lucide-react';
-import { useState } from 'react';
+import { Mail, MapPin, Send, Upload, Paperclip } from 'lucide-react';
+import { useState, useRef } from 'react';
 import { FaWhatsapp } from 'react-icons/fa';
 
 export default function Contact() {
@@ -12,17 +12,50 @@ export default function Contact() {
     device: '',
     message: ''
   });
-  const [status, setStatus] = useState<null | 'success' | 'submitting'>(null);
+  const [file, setFile] = useState<File | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [status, setStatus] = useState<null | 'success' | 'error' | 'submitting'>(null);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setStatus('submitting');
-    // Simulate API call
-    setTimeout(() => {
-      setStatus('success');
-      setFormData({ name: '', email: '', device: '', message: '' });
-      setTimeout(() => setStatus(null), 3000);
-    }, 1500);
+    
+    const submitData = new FormData();
+    submitData.append('name', formData.name);
+    submitData.append('email', formData.email);
+    submitData.append('device', formData.device);
+    submitData.append('message', formData.message);
+    
+    if (file) {
+      submitData.append('file', file);
+    }
+
+    try {
+      const response = await fetch('/api/contact', {
+        method: 'POST',
+        body: submitData,
+      });
+
+      if (response.ok) {
+        setStatus('success');
+        setFormData({ name: '', email: '', device: '', message: '' });
+        setFile(null);
+        if (fileInputRef.current) fileInputRef.current.value = '';
+        setTimeout(() => setStatus(null), 5000);
+      } else {
+        setStatus('error');
+        setTimeout(() => setStatus(null), 5000);
+      }
+    } catch (error) {
+      setStatus('error');
+      setTimeout(() => setStatus(null), 5000);
+    }
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files[0]) {
+      setFile(e.target.files[0]);
+    }
   };
 
   return (
@@ -120,7 +153,7 @@ export default function Contact() {
                 />
               </div>
 
-              <div className="mb-8">
+              <div className="mb-6">
                 <label htmlFor="message" className="block text-sm font-medium text-slate-300 mb-2">Detalles Adicionales</label>
                 <textarea
                   id="message"
@@ -130,6 +163,35 @@ export default function Contact() {
                   className="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all placeholder-slate-500 resize-none"
                   placeholder="Cuéntanos un poco más sobre cómo sucedió..."
                 ></textarea>
+              </div>
+
+              <div className="mb-8">
+                <label className="block text-sm font-medium text-slate-300 mb-2">Adjuntar Imagen (Opcional)</label>
+                <div 
+                  className="w-full bg-slate-900 border border-dashed border-slate-700 rounded-xl px-4 py-6 flex flex-col items-center justify-center cursor-pointer hover:border-blue-500/50 transition-colors"
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  <input 
+                    type="file" 
+                    ref={fileInputRef}
+                    onChange={handleFileChange}
+                    accept="image/*"
+                    className="hidden"
+                  />
+                  {file ? (
+                    <div className="flex flex-col items-center text-center">
+                      <Paperclip className="h-8 w-8 text-blue-400 mb-2" />
+                      <p className="text-sm text-white font-medium">{file.name}</p>
+                      <p className="text-xs text-slate-400 mt-1">Haga clic para cambiar la imagen</p>
+                    </div>
+                  ) : (
+                    <div className="flex flex-col items-center text-center">
+                      <Upload className="h-8 w-8 text-slate-500 mb-2" />
+                      <p className="text-sm text-slate-300">Haz clic para subir una captura o foto</p>
+                      <p className="text-xs text-slate-500 mt-1">PNG, JPG, JPEG hasta 5MB</p>
+                    </div>
+                  )}
+                </div>
               </div>
 
               <button
@@ -147,6 +209,8 @@ export default function Contact() {
                   </span>
                 ) : status === 'success' ? (
                   <span className="text-green-300">¡Mensaje Enviado con Éxito!</span>
+                ) : status === 'error' ? (
+                  <span className="text-red-300">Error al enviar. Intenta de nuevo.</span>
                 ) : (
                   <>
                     Solicitar Cotización Gratis

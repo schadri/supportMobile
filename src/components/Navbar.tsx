@@ -10,14 +10,16 @@ export default function Navbar() {
   return (
     <nav className="fixed w-full z-50 bg-slate-900/90 backdrop-blur-md border-b border-slate-800">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between items-center h-20">
+        <div className="flex justify-between items-center h-28">
           <div className="flex-shrink-0 flex items-center cursor-pointer">
-            <div className="relative w-48 h-16 flex items-center justify-center">
+            <div className="relative w-72 h-24 flex items-center justify-center">
+              {/* Efecto de brillo detrás del logo */}
+              <div className="absolute inset-x-8 inset-y-2 bg-blue-500/30 blur-md rounded-full z-0"></div>
               <Image
                 src="/logo.png"
                 alt="FRP KILL Logo"
                 fill
-                className="object-contain"
+                className="object-contain relative z-10"
                 priority
               />
             </div>
